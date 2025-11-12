@@ -5,18 +5,26 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 
 class TotalViewModel: ViewModel() {
-    private val _total = MutableLiveData<Int>()
-    var total: LiveData<Int> = _total
+    private val _totalValue = MutableLiveData<Int>()
+    val totalValue: LiveData<Int> = _totalValue
+
+    private val _totalDate = MutableLiveData<String>()
+    val totalDate: LiveData<String> = _totalDate
 
     init {
-        _total.postValue(0)
+        _totalValue.value = 0
     }
 
     fun incrementTotal() {
-        _total.postValue(_total.value?.plus(1))
+        val currentValue = _totalValue.value?: 0
+        _totalValue.value = currentValue + 1
     }
 
-    fun setTotal(newTotal: Int) {
-        _total.postValue(newTotal)
+    fun setTotalValue(newTotal: Int) {
+        _totalValue.value = newTotal
+    }
+
+    fun setTotalDate(newDate: String) {
+        _totalDate.value = newDate
     }
 }

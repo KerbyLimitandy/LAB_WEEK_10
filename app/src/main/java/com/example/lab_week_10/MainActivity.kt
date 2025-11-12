@@ -3,15 +3,20 @@ package com.example.lab_week_10
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.room.Room
 import com.example.lab_week_10.database.Total
 import com.example.lab_week_10.database.TotalDatabase
+import com.example.lab_week_10.database.TotalObject
 import com.example.lab_week_10.viewmodels.TotalViewModel
+import kotlinx.coroutines.launch
+import java.util.Date
 import kotlin.getValue
 
 class MainActivity : AppCompatActivity() {
@@ -29,9 +34,27 @@ class MainActivity : AppCompatActivity() {
         prepareViewModel()
     }
 
+    override fun onStart() {
+        super.onStart()
+
+        val lastDate = viewModel.totalDate.value
+        if(!lastDate.isNullOrEmpty()) {
+            Toast.makeText(this, "Date: $lastDate", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, "No Date", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override fun onPause() {
         super.onPause()
-        db.totalDao().update(Total(ID, viewModel.total.value!!))
+
+        val newDate = Date().toString()
+        val currentValue = viewModel.totalValue.value?: 0
+        val updateTotalObject = TotalObject(value = currentValue, date = newDate)
+
+        lifecycleScope.launch {
+            db.totalDao().update(Total(1, total = updateTotalObject))
+        }
     }
 
     private fun updateText(total: Int) {
@@ -40,7 +63,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun prepareViewModel() {
-        viewModel.total.observe(this, {
+        viewModel.totalValue.observe(this, {
             updateText(it)
         })
 
@@ -51,15 +74,30 @@ class MainActivity : AppCompatActivity() {
         return Room.databaseBuilder(
             applicationContext,
             TotalDatabase::class.java, "total-database"
-        ).allowMainThreadQueries().build()
+        ).allowMainThreadQueries().fallbackToDestructiveMigration().build()
     }
 
     private fun initializeValueFromDatabase() {
-        val total = db.totalDao().getTotal(ID)
-        if(total.isEmpty()) {
-            db.totalDao().insert(Total(id = 1, total = 0))
+        val totalList = db.totalDao().getTotal(ID)
+
+        if(totalList.isEmpty()) {
+            val currentDate = Date().toString()
+            val newTotal = Total(
+                id = 1,
+                total = TotalObject(value = 0, date = currentDate)
+            )
+
+            Thread {
+                db.totalDao().insert(newTotal)
+            }.start()
+
+            viewModel.setTotalValue(0)
+            viewModel.setTotalDate(currentDate)
         } else {
-            viewModel.setTotal(total.first().total)
+            val totalObjectExisted = totalList.first().total
+
+            viewModel.setTotalValue(totalObjectExisted.value)
+            viewModel.setTotalDate(totalObjectExisted.date)
         }
     }
 
