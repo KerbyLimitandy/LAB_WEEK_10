@@ -9,11 +9,10 @@ class TotalViewModel: ViewModel() {
     var total: LiveData<Int> = _total
 
     init {
-        _total.value = 0
+        _total.postValue(0)
     }
 
     fun incrementTotal() {
-        val currentValue = _total.value ?: 0
-        _total.value = currentValue + 1
+        _total.postValue(_total.value?.plus(1))
     }
 }
